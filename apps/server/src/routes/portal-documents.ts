@@ -41,13 +41,13 @@ export async function handlePortalDocumentUpload(c: PortalContext) {
 		return c.json({ error: "File storage not configured" }, 503)
 	}
 
-	const formData = await c.req.formData()
-	const file = formData.get("file")
-	const customerId = formData.get("customerId")
-	const type = formData.get("type")
-	const title = formData.get("title")
-	const description = formData.get("description")
-	const publish = formData.get("publish") === "true"
+	const body = await c.req.parseBody()
+	const file = body.file
+	const customerId = body.customerId
+	const type = body.type
+	const title = body.title
+	const description = body.description
+	const publish = body.publish === "true"
 
 	if (!(file instanceof File)) {
 		return c.json({ error: "file is required" }, 400)
@@ -130,6 +130,9 @@ export async function handlePortalDocumentDownload(c: PortalContext) {
 	}
 
 	const documentId = c.req.param("documentId")
+	if (!documentId) {
+		return c.json({ error: "documentId is required" }, 400)
+	}
 	const viewAsCustomerId = c.req.query("customerId")
 
 	const access = await canUserAccessDocument(c.env, {

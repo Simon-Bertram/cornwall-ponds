@@ -13,10 +13,11 @@ export const o = os.$context<Context>()
 export const publicProcedure = o
 
 const requireAuth = o.middleware(async ({ context, next }) => {
-	if (!context.session?.user) {
+	const session = context.session
+	if (!session?.user) {
 		throw new ORPCError("UNAUTHORIZED")
 	}
-	const portalUser = sessionUserToPortalUser(context.session.user)
+	const portalUser = sessionUserToPortalUser(session.user)
 	await ensureAdminRole(context.env, portalUser)
 	const { customerId } = await claimPendingEmailForUser(
 		context.env,
@@ -24,38 +25,37 @@ const requireAuth = o.middleware(async ({ context, next }) => {
 	)
 	return next({
 		context: {
-			session: context.session,
+			session,
 			user: portalUser,
 			customerId,
-			env: context.env,
 		},
 	})
 })
 
 export const protectedProcedure = publicProcedure.use(requireAuth)
 
-const requireAdmin = o.middleware(async ({ context, next }) => {
-	if (context.user.role !== "admin") {
-		throw new ORPCError("FORBIDDEN", { message: "Admin access required" })
-	}
-	return next({ context })
-})
+export const adminProcedure = protectedProcedure.use(
+	async ({ context, next }) => {
+		if (context.user.role !== "admin") {
+			throw new ORPCError("FORBIDDEN", { message: "Admin access required" })
+		}
+		return next()
+	},
+)
 
-export const adminProcedure = protectedProcedure.use(requireAdmin)
-
-const requirePortal = o.middleware(async ({ context, next }) => {
-	if (context.user.role === "admin") {
-		return next({ context })
-	}
-	if (!context.customerId) {
-		throw new ORPCError("FORBIDDEN", {
-			message: "No customer portal linked to this account",
-		})
-	}
-	return next({ context })
-})
-
-export const portalProcedure = protectedProcedure.use(requirePortal)
+export const portalProcedure = protectedProcedure.use(
+	async ({ context, next }) => {
+		if (context.user.role === "admin") {
+			return next()
+		}
+		if (!context.customerId) {
+			throw new ORPCError("FORBIDDEN", {
+				message: "No customer portal linked to this account",
+			})
+		}
+		return next()
+	},
+)
 
 /** Resolve customer ID for portal reads (membership or admin view-as). */
 export async function resolvePortalCustomerId(

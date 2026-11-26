@@ -1,13 +1,12 @@
 import { createDb } from "@cornwall-ponds/db"
 import {
-	auditLog,
 	customer,
 	customerEmail,
 	customerMember,
 	portalDocument,
 } from "@cornwall-ponds/db/schema/portal"
 import { user } from "@cornwall-ponds/db/schema/auth"
-import { and, desc, eq } from "drizzle-orm"
+import { desc, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { ORPCError } from "@orpc/server"

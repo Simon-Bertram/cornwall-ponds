@@ -15,8 +15,10 @@ export type AuthEnv = {
 	ADMIN_EMAIL?: string
 }
 
+export type AuthExecutionContext = Pick<ExecutionContext, "waitUntil">
+
 export type CreateAuthOptions = {
 	env: AuthEnv
-	executionCtx?: ExecutionContext
+	executionCtx?: AuthExecutionContext
 	requestUrl?: string
 }

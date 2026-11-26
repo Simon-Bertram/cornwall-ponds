@@ -154,7 +154,22 @@ Internal monorepo packages always use `"workspace:*"`, never a semver pin.
 2. `pnpm deps:check`
 3. `pnpm check-types` / `pnpm build` (or targeted `turbo -F <pkg> <task>`)
 
-Security / force pins live under `overrides:` in `pnpm-workspace.yaml` (pnpm v11). Do not put npm-style `overrides` in root `package.json` — pnpm ignores them there.
+### Overrides = force the whole graph
+
+Security / force pins live under `overrides:` in [`pnpm-workspace.yaml`](../pnpm-workspace.yaml) (pnpm v11). Do not put npm-style `overrides` in root `package.json` — pnpm ignores them there.
+
+Overrides rewrite **every** matching dependency edge (direct and transitive). Values are either:
+
+| Value | Meaning | Example |
+|-------|---------|---------|
+| A literal version | Pin that exact (or range) version everywhere | `devalue: 5.8.1` |
+| The catalog protocol | Reuse the version already defined under `catalog:` | `hono: "catalog:"` |
+
+**Why some lines end with `:`** — `catalog:` is a **pnpm protocol**, same family as `workspace:` and `npm:`. The trailing colon is part of the protocol name, not YAML nesting. In `package.json` it looks like `"hono": "catalog:"`. In the workspace YAML it must be **quoted** (`"catalog:"`), because bare `catalog:` is invalid YAML (the parser treats the final `:` as starting a nested mapping).
+
+Use `"catalog:"` in `overrides` when the package is already listed in `catalog:` (for example `hono`, `drizzle-orm`, `@types/node`). That keeps **one** version to edit: bump the catalog entry and the override follows. A second literal range in `overrides` **wins over** the catalog and will silently freeze you on the old version (that is how a catalog bump of `hono` can still install an older release).
+
+Use a literal override only for leaves that are **not** cataloged — typical security pins such as `devalue`, `esbuild`, `ws`, or `yaml`.
 
 ---
 
@@ -186,6 +201,8 @@ In this repo the Astro family **belongs in the catalog** so adapters and `astro`
 | Skipping `deps:check` after upgrades | Literal react/typescript pins sneak back | Always `pnpm deps:check` |
 | Downgrading Astro to silence Alchemy `0.93` peers | Alchemy peers lag your stack; downgrade fights the app | Accept/document — see [Reading install warnings](#reading-install-warnings) |
 | `overrides` in root `package.json` | Ignored by pnpm v11 | `overrides:` in `pnpm-workspace.yaml` |
+| Literal override for a cataloged package (e.g. `hono: ^4.12.21` while catalog says `^4.13.22`) | Override wins; catalog bump appears to do nothing | `hono: "catalog:"` in overrides (quoted) |
+| Unquoted `catalog:` in YAML overrides | YAML parse error (`bad indentation of a mapping entry`) | Always write `"catalog:"` with quotes |
 
 ---
 
@@ -202,7 +219,6 @@ flowchart TD
   owner -->|"no / brittle"| waitUp["Document and wait on upstream"]
   kind -->|"unmet peer"| peerQ{"Optional Alchemy lag or Lucide Astro 7?"}
   peerQ -->|"yes"| accept["Accept; do not downgrade app stack"]
-  peerQ -->|"workers-types v4 vs wrangler v5 peer"| planBump["Plan catalog types major later"]
   peerQ -->|"other"| align["Treat as real alignment work"]
 ```
 
@@ -267,20 +283,20 @@ Run `pnpm peers check` from the repo root. Expect noise like the following while
 
 | Report (typical) | Who wants it | Why it mismatches | Stance |
 |------------------|--------------|-------------------|--------|
-| `@libsql/client` installed `0.17.x`, Alchemy wants `^0.15.12` | `alchemy@0.93` (optional) | Caret on `0.15` does not include `0.17`; db package intentionally runs newer libsql | **Ignore** for Alchemy. Do not downgrade libsql to clear the warning |
+| `@libsql/client` installed `0.18.x`, Alchemy wants `^0.15.12` | `alchemy@0.93` (optional) | Caret on `0.15` does not include `0.18`; db package intentionally runs newer libsql | **Ignore** for Alchemy. Do not downgrade libsql to clear the warning |
 | `astro` installed `7.x`, Alchemy wants `^5.13.2` | `alchemy@0.93` (optional) | Alchemy peer metadata frozen around Astro 5 | **Ignore.** Never downgrade Astro for Alchemy |
 | `@astrojs/cloudflare` installed `14.x`, Alchemy wants `^12.6.4` | `alchemy@0.93` (optional) | Adapter 14 is the Astro 7 line; Alchemy still declares adapter 12 | **Ignore.** Same rule as Astro |
 | `astro` `7.x` vs `@lucide/astro` wanting `"^4 \|\| ^5 \|\| ^6"` | `@lucide/astro` (direct in web) | Lucide peer range not yet listing Astro 7 | Smoke-test icons + `astro check`; wait for a Lucide release that declares Astro 7 |
-| `@cloudflare/workers-types` v4 installed, `wrangler@4.168` wants `^5…` | Newer Wrangler under `@astrojs/cloudflare` | Catalog pins workers-types v4; adapter-driven Wrangler already peers v5. Server’s direct Wrangler may still be on a v4-types peer line — two Wrangler lines in the tree | Plan a catalog major later (Path A for `@cloudflare/workers-types`); do not pin an older adapter to silence it |
 
 Tailwind typography peer noise against Tailwind 4 is often a false positive on complex OR ranges — same “read the range, don’t panic” habit.
+
+`@cloudflare/workers-types` is on the **v5** catalog line (matches Wrangler’s `^5` peer). Dated entrypoints (`…/2022-11-30`, etc.) are gone; import the package root or `/experimental`, or prefer `wrangler types` for app-local runtime types.
 
 #### Decision rubric
 
 1. Optional Alchemy `0.93` peer wanting older Astro / `@astrojs/cloudflare` / `@libsql/client`? → **Accept.** Document. Do not downgrade.
 2. `@lucide/astro` vs Astro 7? → Verify icons and `astro check`; prefer waiting for Lucide over downgrading Astro.
-3. `@cloudflare/workers-types` v4 vs Wrangler wanting v5? → Schedule a catalog types bump when you can run `check-types` / Astro build; not an emergency downgrade.
-4. Anything else? → Treat as real alignment (Path A catalog or Path B app-only), then `pnpm deps:sync` and verify.
+3. Anything else? → Treat as real alignment (Path A catalog or Path B app-only), then `pnpm deps:sync` and verify.
 
 Long-term clears for the Alchemy rows: a deliberate Alchemy migration (or any Alchemy release that widens those peers). Until then, the Common mistakes table already forbids fighting the app stack to silence peers.
 
@@ -297,9 +313,17 @@ No Renovate/Dependabot. Batch by risk:
 3. Coupled families together (`@orpc/*`, better-auth + CLI, react types, Astro + `@astrojs/*`)
 4. Majors (Alchemy v2, TypeScript majors, etc.) in separate deliberate PRs
 
+### Held majors (do not chase `pnpm outdated`)
+
+| Package | Pin / stance | Why |
+|---------|--------------|-----|
+| `@types/node` | Stay on **24.x** (catalog exact) | Match Node **24** runtime (devcontainer, CI). Do **not** bump to 25 (EOL, never LTS) or 26 until the runtime moves. |
+| `alchemy` | Stay on **`^0.93.9`** | `2.0.0-beta.*` is an Effect/`Alchemy.Stack` rewrite + adopt deploy — schedule as an infra migration, prefer non-beta when available. |
+| Node runtime | Stay on **24** | Node 26 Active LTS is a separate Dockerfile / CI / engines migration; bump `@types/node` to 26 in that same PR. |
+
 ### Peers
 
-See [Reading install warnings](#reading-install-warnings) for peer vs deprecation teaching, known Alchemy / Lucide / workers-types skew, and the decision rubric. Do not downgrade the Astro family to silence Alchemy `0.93`.
+See [Reading install warnings](#reading-install-warnings) for peer vs deprecation teaching, known Alchemy / Lucide skew, and the decision rubric. Do not downgrade the Astro family to silence Alchemy `0.93`.
 
 ### Turbo
 

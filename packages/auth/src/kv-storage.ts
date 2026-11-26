@@ -17,5 +17,18 @@ export function createKvSecondaryStorage(kv: KVNamespace) {
 			}
 			return value
 		},
+		// KV cannot do true atomic increments; best-effort for Workers rate limits.
+		increment: async (key: string, ttl: number) => {
+			const current = await kv.get(key)
+			const next = (current ? Number(current) : 0) + 1
+			if (current === null) {
+				await kv.put(key, String(next), {
+					expirationTtl: Math.max(ttl, KV_MIN_TTL_SECONDS),
+				})
+			} else {
+				await kv.put(key, String(next))
+			}
+			return next
+		},
 	}
 }

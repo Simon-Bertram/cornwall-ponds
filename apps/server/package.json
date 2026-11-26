@@ -19,7 +19,7 @@
     "better-auth": "catalog:",
     "dotenv": "catalog:",
     "hono": "catalog:",
-    "jose": "^6.2.3",
+    "jose": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -27,8 +27,8 @@
     "@cornwall-ponds/config": "workspace:*",
     "@types/node": "catalog:",
     "alchemy": "catalog:",
-    "tsdown": "^0.22.0",
+    "tsdown": "catalog:",
     "typescript": "catalog:",
-    "wrangler": "^4.90.0"
+    "wrangler": "catalog:"
   }
 }

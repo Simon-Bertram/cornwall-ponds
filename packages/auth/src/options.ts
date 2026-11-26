@@ -7,7 +7,7 @@ import type { betterAuth } from "better-auth"
 
 import { createKvSecondaryStorage } from "./kv-storage"
 import { sendMagicLinkEmail } from "./resend"
-import type { AuthEnv } from "./types"
+import type { AuthEnv, AuthExecutionContext } from "./types"
 
 type BetterAuthConfig = NonNullable<Parameters<typeof betterAuth>[0]>
 type AuthDatabase = ReturnType<typeof createDb> | InMemoryDatabase
@@ -39,10 +39,10 @@ function resolveGoogleProviders(env: AuthEnv) {
 
 export function createAuthOptions(
 	env: AuthEnv,
-	executionCtx?: ExecutionContext,
+	executionCtx?: AuthExecutionContext,
 	requestUrl?: string,
 	database?: AuthDatabase,
-): BetterAuthConfig {
+) {
 	const db = database ?? createDb(env)
 	const kv = env.SESSION_KV
 	const secondaryStorage = kv ? createKvSecondaryStorage(kv) : undefined
@@ -106,5 +106,5 @@ export function createAuthOptions(
 			// Enable for production on a shared parent domain, e.g. ".yourdomain.com"
 			// crossSubDomainCookies: { enabled: true, domain: ".yourdomain.com" },
 		},
-	}
+	} satisfies BetterAuthConfig
 }
