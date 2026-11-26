@@ -32,6 +32,7 @@ catalog:
   astro: ^7.4.13
   '@astrojs/cloudflare': ^14.4.9
   '@tailwindcss/vite': ^4.3.5
+  turbo: ^2.11.13
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.25.12
   "@types/node": 24.12.3
