@@ -10,4 +10,8 @@ matching skill files in this exact order:
 
 1. `@.agents/skills/turborepo/SKILL.md`
 2. `@.agents/skills/hono/SKILL.md`
-3. `@.agents/skills/better-auth-best-practices/SKILL.md`
+3. `@.agents/skills/orpc/SKILL.md` (always when oRPC matches)
+4. `@.agents/skills/orpc-openapi/SKILL.md` (when OpenAPI/REST/Scalar/OpenAPILink matches)
+5. `@.agents/skills/orpc-contract/SKILL.md` (when contract-first matches)
+6. `@.agents/skills/orpc-migrate/SKILL.md` (when migration matches)
+7. `@.agents/skills/better-auth-best-practices/SKILL.md`

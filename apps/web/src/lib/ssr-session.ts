@@ -29,8 +29,17 @@ export async function resolveSsrSession(
 		return { session: null, user: null };
 	}
 
-	// Forward only Cookie — API validates session and returns user/session JSON.
+	// Forward Cookie plus client IP headers so Better Auth rate limiting
+	// can resolve cf-connecting-ip on the API worker (not a shared bucket).
 	const headers = new Headers({ cookie });
+	const connectingIp = request.headers.get("cf-connecting-ip");
+	const forwardedFor = request.headers.get("x-forwarded-for");
+	if (connectingIp) {
+		headers.set("cf-connecting-ip", connectingIp);
+	}
+	if (forwardedFor) {
+		headers.set("x-forwarded-for", forwardedFor);
+	}
 
 	try {
 		const response = await fetch(new URL(SESSION_PATH, serverUrl), {

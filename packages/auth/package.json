@@ -10,7 +10,7 @@
     }
   },
   "scripts": {
-    "auth:generate": "pnpm dlx @better-auth/cli@1.4.22 generate --config ./src/auth.cli.ts --yes --output ../db/src/schema/auth.ts"
+    "auth:generate": "pnpm dlx @better-auth/cli@1.7.28 generate --config ./src/auth.cli.ts --yes --output ../db/src/schema/auth.ts"
   },
   "dependencies": {
     "@cornwall-ponds/db": "workspace:*",

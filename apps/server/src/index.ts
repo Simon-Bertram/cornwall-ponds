@@ -6,11 +6,12 @@ import { appRouter } from "@cornwall-ponds/api/routers/index";
 import { createAuth } from "@cornwall-ponds/auth";
 import type { ServerEnv } from "@cornwall-ponds/env/bindings";
 import { env } from "@cornwall-ponds/env/server";
+import { OpenAPIGenerator } from "@orpc/openapi";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
+import { OpenAPIReferenceHandlerPlugin } from "@orpc/openapi/plugins";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { ZodToJsonSchemaConverter } from "@orpc/zod";
 import { Hono, type Context, type Next } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
@@ -87,10 +88,22 @@ app.use("*", async (c: ServerContext, next: Next) => {
 
 app.on(["POST", "GET"], "/api/auth/*", (c) => c.get("auth").handler(c.req.raw));
 
+const openApiGenerator = new OpenAPIGenerator({
+  converters: [new ZodToJsonSchemaConverter()],
+});
+
 export const apiHandler = new OpenAPIHandler(appRouter, {
   plugins: [
-    new OpenAPIReferencePlugin({
-      schemaConverters: [new ZodToJsonSchemaConverter()],
+    new OpenAPIReferenceHandlerPlugin({
+      spec: () =>
+        openApiGenerator.generate(appRouter, {
+          base: {
+            info: {
+              title: "Cornwall Ponds API",
+              version: "1.0.0",
+            },
+          },
+        }),
     }),
   ],
   interceptors: [

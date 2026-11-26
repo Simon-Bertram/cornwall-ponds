@@ -1,0 +1,21 @@
+---
+description: Trigger oRPC skills for typesafe API / RPC / OpenAPI work
+alwaysApply: true
+---
+
+# oRPC Skill Trigger
+
+This repo uses **oRPC v2** (`@orpc/*` catalog). Before implementation, read and apply the matching skill(s):
+
+- Core (procedures, routers, middleware, context, RPCHandler, clients): `@.agents/skills/orpc/SKILL.md`
+- OpenAPI / REST / Scalar / OpenAPILink: `@.agents/skills/orpc-openapi/SKILL.md`
+- Contract-first (`oc` / `implement`): `@.agents/skills/orpc-contract/SKILL.md`
+- tRPC → oRPC or oRPC v1 → v2 migration: `@.agents/skills/orpc-migrate/SKILL.md`
+
+Prefer the `user-orpc` MCP (`search_docs` / `get_page`) when a skill and a docs page disagree; trust the docs page.
+
+Trigger when:
+
+- User asks about oRPC, RPC procedures, routers, middleware, OpenAPI, or typed API clients
+- Code imports `@orpc/*` or touches `packages/api`, `apps/server` oRPC handlers, or `apps/web/src/lib/orpc.ts`
+- Task modifies procedures, routers, RPC/OpenAPI handlers, links, or contract types

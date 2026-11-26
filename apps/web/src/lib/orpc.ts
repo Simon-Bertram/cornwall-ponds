@@ -13,7 +13,8 @@ let client: AppRouterClient | undefined;
 function getLink(): RPCLink<OrpcClientContext> {
 	if (!link) {
 		link = new RPCLink({
-			url: `${getClientPublicServerUrl()}/rpc`,
+			origin: getClientPublicServerUrl(),
+			url: "/rpc",
 			fetch(url, options) {
 				return fetch(url, {
 					...options,

@@ -78,8 +78,11 @@ export function createAuthOptions(
 					rateLimit: {
 						enabled: true,
 						window: 60,
-						max: 10,
+						max: 100,
 						storage: "secondary-storage" as const,
+						customRules: {
+							"/get-session": false,
+						},
 					},
 				}
 			: {}),
@@ -98,6 +101,9 @@ export function createAuthOptions(
 			}),
 		],
 		advanced: {
+			ipAddress: {
+				ipAddressHeaders: ["cf-connecting-ip"],
+			},
 			defaultCookieAttributes: {
 				sameSite: "none",
 				secure: true,
