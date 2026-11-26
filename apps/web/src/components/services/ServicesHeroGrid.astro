@@ -1,5 +1,5 @@
 ---
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@lucide/astro";
 import {
   mediaCardActionClass,
   mediaCardBodyClass,
@@ -60,7 +60,7 @@ const { services, heading } = Astro.props;
               </p>
               <a href={`#${service.slug}`} class={mediaCardActionClass}>
                 Learn more
-                <ArrowRight className="h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
+                <ArrowRight class="h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
               </a>
             </div>
           </div>

@@ -11,7 +11,7 @@ This project was created with [Better-T-Stack](https://github.com/AmanVarshney01
 - **oRPC** - End-to-end type-safe APIs with OpenAPI integration
 - **workers** - Runtime environment
 - **Drizzle** - TypeScript-first ORM
-- **SQLite/Turso** - Database engine
+- **SQLite** - Database engine
 - **Authentication** - Better-Auth
 - **Turborepo** - Optimized monorepo build system
 
@@ -78,3 +78,4 @@ cornwall-ponds/
 - `pnpm run check-types`: Check TypeScript types across all apps
 - `pnpm run db:push`: Push schema changes to database
 - `pnpm run db:generate`: Generate database client/types
+- `pnpm deps:outdated` / `deps:update` / `deps:sync` / `deps:check`: Manual dependency workflow (see [docs/dependency-updates.md](docs/dependency-updates.md))

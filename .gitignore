@@ -12,6 +12,7 @@ build
 # Environment variables
 .env
 .env*.local
+.dev.vars
 
 # IDEs and editors
 .vscode/*
@@ -38,8 +39,10 @@ lerna-debug.log*
 .turbo
 .nx
 
-# Better-T-Stack
+# Better-T-Stack / Cloudflare local
 .alchemy
+.wrangler
+.astro
 
 # Testing
 coverage
@@ -50,3 +53,4 @@ coverage
 .cache
 tmp
 temp
+

@@ -35,7 +35,9 @@ function withSecurityHeaders(response: Response, serverUrl: string): Response {
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-  headers.set("X-Frame-Options", "DENY");
+  // Omit X-Frame-Options — DENY/SAMEORIGIN blocks Astro ClientRouter dev iframes
+  // (prepareForClientOnlyComponents). Clickjacking is handled by frame-ancestors.
+  headers.delete("X-Frame-Options");
 
   if (import.meta.env.PROD) {
     headers.set(
@@ -63,7 +65,8 @@ function withSecurityHeaders(response: Response, serverUrl: string): Response {
       "font-src 'self' https: data:",
       `connect-src ${connectParts.join(" ")}`,
       `worker-src ${workerSrc}`,
-      "frame-src https://challenges.cloudflare.com",
+      "frame-src 'self' https://challenges.cloudflare.com",
+      "frame-ancestors 'self'",
       "base-uri 'self'",
       "form-action 'self'",
     ].join("; "),

@@ -2,22 +2,45 @@ packages:
   - apps/*
   - packages/*
 allowBuilds:
-  "@prisma/client": true
-  better-sqlite3: true
   esbuild: true
   msw: true
   sharp: true
   workerd: true
+catalogMode: prefer
 catalog:
   dotenv: ^17.4.2
-  zod: ^4.4.3
+  zod: ^4.6.7
   typescript: ^6.0.3
   "@types/node": 24.12.3
   "@cloudflare/workers-types": ^4.20260617.1
-  hono: ^4.12.21
-  "@orpc/server": ^1.14.2
-  "@orpc/openapi": ^1.14.2
-  "@orpc/zod": ^1.14.2
-  better-auth: 1.6.11
+  hono: ^4.13.22
+  "@orpc/server": ^1.16.6
+  "@orpc/openapi": ^1.16.6
+  "@orpc/zod": ^1.16.6
+  better-auth: 1.7.28
   alchemy: ^0.93.9
-  "@orpc/client": ^1.14.2
+  "@orpc/client": ^1.16.6
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  "@types/react": ^19.3.2
+  "@types/react-dom": ^19.3.0
+  drizzle-orm: ^0.45.2
+  drizzle-kit: ^0.31.10
+  '@astrojs/check': ^0.9.12
+  '@astrojs/node': 11.1.14
+  '@astrojs/react': ^7.1.9
+  astro: ^7.4.13
+  '@astrojs/cloudflare': ^14.4.9
+  '@tailwindcss/vite': ^4.3.5
+overrides:
+  "@esbuild-kit/core-utils>esbuild": 0.25.12
+  "@types/node": 24.12.3
+  devalue: 5.8.1
+  drizzle-orm: 0.45.2
+  esbuild: 0.25.12
+  hono: ^4.12.21
+  lodash: 4.17.24
+  "miniflare>ws": 8.20.1
+  ws: 8.20.1
+  yaml: 2.8.4
+  "yaml-language-server>yaml": 2.8.4

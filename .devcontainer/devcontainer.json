@@ -10,7 +10,9 @@
     "CLOUDFLARE_ACCOUNT_ID": "${localEnv:CLOUDFLARE_ACCOUNT_ID}",
     "CLOUDFLARE_API_TOKEN": "${localEnv:CLOUDFLARE_API_TOKEN}",
     // Required to encrypt/decrypt alchemy.secret.env in .alchemy state; same value everywhere you deploy
-    "ALCHEMY_PASSWORD": "${localEnv:ALCHEMY_PASSWORD}"
+    "ALCHEMY_PASSWORD": "${localEnv:ALCHEMY_PASSWORD}",
+    // Avoid interactive Corepack download prompts during lifecycle installs
+    "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0"
   },
   "customizations": {
     "vscode": {
@@ -30,18 +32,23 @@
   "mounts": [
     // Persist node_modules to a volume for faster I/O
     "source=${localWorkspaceFolderBasename}-node_modules,target=${containerWorkspaceFolder}/node_modules,type=volume",
-    // Shared pnpm store across all your projects
-    "source=pnpm-store,target=/home/node/.local/share/pnpm/store,type=volume",
+    // Per-repo pnpm store (avoids mixing store layouts across pnpm majors)
+    "source=${localWorkspaceFolderBasename}-pnpm-store,target=/home/node/.local/share/pnpm/store,type=volume",
     // CRITICAL: Persists local D1 database and Cloudflare state
-    "source=wrangler-local-state,target=${containerWorkspaceFolder}/.wrangler,type=volume",
+    "source=${localWorkspaceFolderBasename}-wrangler-local-state,target=${containerWorkspaceFolder}/.wrangler,type=volume",
     // CRITICAL: Persists Alchemy infrastructure state
-    "source=alchemy-state,target=${containerWorkspaceFolder}/.alchemy,type=volume"
+    "source=${localWorkspaceFolderBasename}-alchemy-state,target=${containerWorkspaceFolder}/.alchemy,type=volume"
   ],
+  // Named volumes init as root:root; chown after mounts exist (image USER/chown cannot).
+  // Must run in updateContentCommand: it runs before postCreateCommand, and a failed
+  // lifecycle script skips later ones.
+  "updateContentCommand": "sudo chown -R node:node ${containerWorkspaceFolder}/node_modules ${containerWorkspaceFolder}/.wrangler ${containerWorkspaceFolder}/.alchemy /home/node/.local && pnpm install",
+  "postCreateCommand": "sudo chown -R node:node ${containerWorkspaceFolder}/node_modules ${containerWorkspaceFolder}/.wrangler ${containerWorkspaceFolder}/.alchemy /home/node/.local && pnpm install",
   "forwardPorts": [4321, 3000],
   "portsAttributes": {
     "4321": {
       "label": "web",
-      "onAutoForward": "silent"
+      "onAutoForward": "openBrowser"
     },
     "3000": {
       "label": "server",

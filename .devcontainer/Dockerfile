@@ -1,5 +1,6 @@
 # --- STAGE 1: BASE ---
-# Setup OS and Package Manager (pnpm)
+# Node 24 Maintenance LTS (Nov 2026). Apt --mount=cache needs BuildKit
+# (DOCKER_BUILDKIT=0 will fail this build).
 FROM mcr.microsoft.com/devcontainers/javascript-node:24-bookworm AS base
 
 # Install system deps for native modules (sharp, etc.)
@@ -11,15 +12,18 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     python3 make g++ libvips-dev \
     && apt-get clean
 
-# Setup pnpm 11.x
+# Setup pnpm 11.x — pin matches packageManager; CI only for Corepack (not the image).
 RUN npm uninstall -g pnpm || true \
     && corepack enable \
-    && corepack prepare pnpm@11.1.3 --activate
+    && CI=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack prepare pnpm@11.29.0 --activate
 
-# FIX: Added the /bin suffix to the PATH so pnpm can find its own executables
+# /bin suffix so pnpm can find its own executables
 ENV PNPM_HOME="/home/node/.local/share/pnpm"
 ENV PATH="$PNPM_HOME:$PNPM_HOME/bin:$PATH"
-ENV CI=1
+
+# XDG dirs created during root RUN steps stay root:root 755 otherwise, so
+# the node user cannot mkdir under ~/.local/share.
+RUN mkdir -p /home/node/.local/share && chown -R node:node /home/node/.local
 
 # --- STAGE 2: BUILDER ---
 FROM base AS builder
@@ -40,7 +44,7 @@ RUN pnpm run build
 FROM base AS dev
 WORKDIR /workspaces
 
-# FIX: Set permissions and switch to 'node' user BEFORE installing global tools
-# This ensures pnpm installs into the node user's home directory correctly
-RUN chown -R node:node /workspaces
+# remoteUser=node; Microsoft image has NOPASSWD sudo. Named volumes
+# (node_modules, .wrangler, .alchemy, pnpm store) are mounted at runtime and
+# owned via postCreateCommand — image chown cannot fix those paths.
 USER node

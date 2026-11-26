@@ -17,13 +17,13 @@
     "@cornwall-ponds/env": "workspace:*",
     "@libsql/client": "0.17.3",
     "dotenv": "catalog:",
-    "drizzle-orm": "^0.45.2",
+    "drizzle-orm": "catalog:",
     "libsql": "0.5.29",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@cornwall-ponds/config": "workspace:*",
-    "drizzle-kit": "^0.31.10",
+    "drizzle-kit": "catalog:",
     "typescript": "catalog:"
   }
 }
