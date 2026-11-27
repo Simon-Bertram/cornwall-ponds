@@ -3,6 +3,7 @@ import {
 	getTurnstileTokenFromHeaders,
 	requireTurnstile,
 	turnstileEnforceSecret,
+	turnstileExpectedHostnames,
 } from "@cornwall-ponds/turnstile"
 import type { ServerEnv } from "@cornwall-ponds/env/bindings"
 import type { Context } from "hono"
@@ -104,11 +105,15 @@ export async function handleContactPost(c: ContactContext) {
 		(await getTurnstileTokenFromFormBody(c.req.raw))
 
 	const enforceSecret = turnstileEnforceSecret(c.env)
+	const expectedHostnames = turnstileExpectedHostnames(c.env.WEB_URL)
 	const turnstile = await requireTurnstile({
 		secret: c.env.TURNSTILE_SECRET_KEY,
 		token,
 		remoteIp: getClientIp(c.req.raw),
 		enforceSecret,
+		expectedAction: "contact",
+		expectedHostnames:
+			expectedHostnames.length > 0 ? expectedHostnames : undefined,
 	})
 
 	if (!turnstile.success) {

@@ -4,9 +4,14 @@ import {
 	TURNSTILE_TOKEN_HEADER,
 } from "./constants"
 
+/** Cloudflare rejects tokens longer than this. */
+export const TURNSTILE_MAX_TOKEN_LENGTH = 2048
+
 export type TurnstileVerifyResult = {
 	success: boolean
 	errorCodes?: string[]
+	action?: string
+	hostname?: string
 }
 
 export function isTurnstileEnabled(secret?: string): boolean {
@@ -42,24 +47,58 @@ export async function getTurnstileTokenFromFormBody(
 	}
 }
 
+/**
+ * Production frontend hostnames for siteverify allowlisting.
+ * Omits localhost / 127.0.0.1 so local WEB_URL never becomes a prod allowlist.
+ */
+export function turnstileExpectedHostnames(webUrl?: string): string[] {
+	if (!webUrl?.trim()) {
+		return []
+	}
+	try {
+		const hostname = new URL(webUrl).hostname
+		if (
+			!hostname ||
+			hostname === "localhost" ||
+			hostname === "127.0.0.1"
+		) {
+			return []
+		}
+		return [hostname]
+	} catch {
+		return []
+	}
+}
+
 export async function verifyTurnstileToken(options: {
 	secret: string
 	token: string
 	remoteIp?: string
 }): Promise<TurnstileVerifyResult> {
+	const token = options.token.trim()
+	if (!token || token.length > TURNSTILE_MAX_TOKEN_LENGTH) {
+		return { success: false, errorCodes: ["invalid-input-response"] }
+	}
+
 	const body = new URLSearchParams({
 		secret: options.secret,
-		response: options.token,
+		response: token,
 	})
 	if (options.remoteIp) {
 		body.set("remoteip", options.remoteIp)
 	}
 
-	const response = await fetch(TURNSTILE_SITEVERIFY_URL, {
-		method: "POST",
-		headers: { "Content-Type": "application/x-www-form-urlencoded" },
-		body,
-	})
+	let response: Response
+	try {
+		response = await fetch(TURNSTILE_SITEVERIFY_URL, {
+			method: "POST",
+			headers: { "Content-Type": "application/x-www-form-urlencoded" },
+			body,
+			signal: AbortSignal.timeout(10_000),
+		})
+	} catch {
+		return { success: false, errorCodes: ["internal-error"] }
+	}
 
 	if (!response.ok) {
 		return { success: false, errorCodes: ["internal-error"] }
@@ -68,11 +107,15 @@ export async function verifyTurnstileToken(options: {
 	const data = (await response.json()) as {
 		success?: boolean
 		"error-codes"?: string[]
+		action?: string
+		hostname?: string
 	}
 
 	return {
 		success: data.success === true,
 		errorCodes: data["error-codes"],
+		action: typeof data.action === "string" ? data.action : undefined,
+		hostname: typeof data.hostname === "string" ? data.hostname : undefined,
 	}
 }
 
@@ -85,6 +128,10 @@ export async function requireTurnstile(options: {
 	 * (production / explicit strict mode).
 	 */
 	enforceSecret?: boolean
+	/** When set, siteverify `action` must match exactly. */
+	expectedAction?: string
+	/** When non-empty, siteverify `hostname` must be in this set. */
+	expectedHostnames?: Iterable<string>
 }): Promise<TurnstileVerifyResult> {
 	if (!isTurnstileEnabled(options.secret)) {
 		if (options.enforceSecret) {
@@ -97,11 +144,46 @@ export async function requireTurnstile(options: {
 		return { success: false, errorCodes: ["missing-input-response"] }
 	}
 
-	return verifyTurnstileToken({
+	const result = await verifyTurnstileToken({
 		secret: options.secret!,
 		token: options.token,
 		remoteIp: options.remoteIp,
 	})
+
+	if (!result.success) {
+		return result
+	}
+
+	if (
+		options.expectedAction &&
+		result.action !== options.expectedAction
+	) {
+		return {
+			success: false,
+			errorCodes: ["action-mismatch"],
+			action: result.action,
+			hostname: result.hostname,
+		}
+	}
+
+	const expectedHostnames = options.expectedHostnames
+		? [...options.expectedHostnames]
+		: []
+	if (expectedHostnames.length > 0) {
+		if (
+			!result.hostname ||
+			!expectedHostnames.includes(result.hostname)
+		) {
+			return {
+				success: false,
+				errorCodes: ["hostname-mismatch"],
+				action: result.action,
+				hostname: result.hostname,
+			}
+		}
+	}
+
+	return result
 }
 
 export type TurnstileRuntimeFlags = {

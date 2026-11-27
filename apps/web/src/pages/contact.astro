@@ -2,7 +2,7 @@
 import PageLayout from "../layouts/PageLayout.astro";
 import ContactPageHero from "../components/contact/ContactPageHero.astro";
 import ContactDetailsCard from "../components/contact/ContactDetailsCard.astro";
-import { ContactQuoteForm } from "../components/contact/ContactQuoteForm";
+import ContactQuoteForm from "../components/contact/ContactQuoteForm.astro";
 import { getContactPageContent, getServices } from "../lib/content";
 
 const contactPageContent = await getContactPageContent();
@@ -31,11 +31,9 @@ const serviceOptions = services.map((service) => ({
       </div>
       <div class="contact-layout__form">
         <ContactQuoteForm
-          client:load
           serviceOptions={serviceOptions}
           budgetOptions={contactPageContent.budgetOptions}
         />
-        <!-- Why: Turnstile widget and cross-origin API submit need the client -->
       </div>
     </div>
   </div>

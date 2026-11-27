@@ -15,6 +15,8 @@ This project was created with [Better-T-Stack](https://github.com/AmanVarshney01
 - **Authentication** - Better-Auth
 - **Turborepo** - Optimized monorepo build system
 
+> **TypeScript version:** Stay on **6.x** (`typescript: ^6.0.3` in [`pnpm-workspace.yaml`](pnpm-workspace.yaml)). `@astrojs/check` / `astro check` does not support TypeScript 7.0 yet — do not bump the catalog entry to 7 until that changes.
+
 ## Getting Started
 
 First, install the dependencies:

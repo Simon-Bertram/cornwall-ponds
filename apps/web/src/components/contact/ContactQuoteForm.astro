@@ -1,0 +1,396 @@
+---
+import { actions, isInputError } from "astro:actions"
+import { PUBLIC_TURNSTILE_SITE_KEY } from "astro:env/client"
+import { TURNSTILE_RESPONSE_FIELD } from "@cornwall-ponds/turnstile"
+
+import type { SelectOption } from "@/lib/pages/contact"
+
+interface Props {
+	serviceOptions: SelectOption[]
+	budgetOptions: SelectOption[]
+}
+
+const { serviceOptions, budgetOptions }: Props = Astro.props
+
+const result = Astro.getActionResult(actions.submitContact)
+const isSuccess = Boolean(result && !result.error)
+
+let errorMessage: string | null = null
+if (result?.error) {
+	errorMessage = isInputError(result.error)
+		? "Please check the form fields and try again."
+		: (result.error.message ??
+			"Could not send your enquiry. Please try again.")
+}
+
+const turnstileSiteKey = PUBLIC_TURNSTILE_SITE_KEY ?? ""
+const turnstileRequired = Boolean(turnstileSiteKey)
+---
+
+<div
+	class="w-full rounded-3xl border border-foreground/10 bg-card p-8 shadow-xl shadow-foreground/5 sm:p-10"
+	data-contact-form-root
+>
+	{
+		isSuccess ? (
+			<p
+				class="text-center text-base text-foreground/80"
+				data-contact-success
+			>
+				Thank you — we&apos;ve received your enquiry and will be in touch
+				soon.
+			</p>
+		) : (
+			<form
+				method="POST"
+				action={actions.submitContact}
+				class="flex flex-col gap-8"
+				data-contact-form
+				data-turnstile-required={turnstileRequired ? "true" : "false"}
+			>
+				<section class="flex flex-col gap-6">
+					<h2 class="text-xl font-bold text-foreground">1. Your Details</h2>
+					<div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+						<label class="form-control gap-2">
+							<span class="font-bold text-foreground/80">First Name *</span>
+							<input
+								type="text"
+								name="firstName"
+								required
+								placeholder="John"
+								class="input input-bordered w-full bg-muted/50 transition-colors focus:border-primary focus:bg-card"
+							/>
+						</label>
+						<label class="form-control gap-2">
+							<span class="font-bold text-foreground/80">Last Name *</span>
+							<input
+								type="text"
+								name="lastName"
+								required
+								placeholder="Smith"
+								class="input input-bordered w-full bg-muted/50 transition-colors focus:border-primary focus:bg-card"
+							/>
+						</label>
+						<label class="form-control gap-2">
+							<span class="font-bold text-foreground/80">
+								Email Address *
+							</span>
+							<input
+								type="email"
+								name="email"
+								required
+								placeholder="john@example.com"
+								class="input input-bordered w-full bg-muted/50 transition-colors focus:border-primary focus:bg-card"
+							/>
+						</label>
+						<label class="form-control gap-2">
+							<span class="font-bold text-foreground/80">
+								Phone Number *
+							</span>
+							<input
+								type="tel"
+								name="phone"
+								required
+								placeholder="07700 900000"
+								class="input input-bordered w-full bg-muted/50 transition-colors focus:border-primary focus:bg-card"
+							/>
+						</label>
+					</div>
+				</section>
+
+				<section class="flex flex-col gap-6">
+					<h2 class="text-xl font-bold text-foreground">
+						2. Project Details
+					</h2>
+					<div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+						<label class="form-control gap-2">
+							<span class="font-bold text-foreground/80">
+								Service Required *
+							</span>
+							<select
+								name="service"
+								required
+								class="select select-bordered w-full bg-muted/50 font-medium transition-colors focus:border-primary focus:bg-card"
+							>
+								<option value="" disabled selected>
+									Select a Service
+								</option>
+								{serviceOptions.map((option) => (
+									<option value={option.value}>{option.label}</option>
+								))}
+							</select>
+						</label>
+						<label class="form-control gap-2">
+							<span class="font-bold text-foreground/80">
+								Estimated Budget *
+							</span>
+							<select
+								name="budget"
+								required
+								class="select select-bordered w-full bg-muted/50 font-medium transition-colors focus:border-primary focus:bg-card"
+							>
+								<option value="" disabled selected>
+									Guide Pricing
+								</option>
+								{budgetOptions.map((option) => (
+									<option value={option.value}>{option.label}</option>
+								))}
+							</select>
+						</label>
+						<label class="form-control gap-2 sm:col-span-2">
+							<span class="font-bold text-foreground/80">
+								Project Postcode *
+							</span>
+							<input
+								type="text"
+								name="postcode"
+								required
+								placeholder="TR1 1AA"
+								class="input input-bordered w-full bg-muted/50 transition-colors focus:border-primary focus:bg-card sm:w-1/2"
+							/>
+						</label>
+						<label class="form-control gap-2 sm:col-span-2">
+							<span class="font-bold text-foreground/80">
+								Tell us about your vision *
+							</span>
+							<textarea
+								name="message"
+								required
+								rows={4}
+								placeholder="Briefly describe your garden space, ideas, and any specific requirements you have..."
+								class="textarea textarea-bordered w-full resize-y bg-muted/50 text-base transition-colors focus:border-primary focus:bg-card"
+							/>
+						</label>
+					</div>
+				</section>
+
+				<div class="flex flex-col gap-4 border-t border-foreground/10 pt-6">
+					{
+						turnstileRequired ? (
+							<div
+								id="contact-turnstile"
+								data-sitekey={turnstileSiteKey}
+								data-action="contact"
+								data-response-field-name={TURNSTILE_RESPONSE_FIELD}
+							/>
+						) : null
+					}
+					<button
+						type="submit"
+						class="btn btn-primary btn-lg w-full font-bold shadow-lg shadow-primary/20 transition-transform hover:scale-[1.01]"
+						data-contact-submit
+						disabled={turnstileRequired}
+					>
+						Book a free consultation
+					</button>
+					<p
+						class:list={[
+							"text-center text-sm text-error",
+							!errorMessage && "hidden",
+						]}
+						role="alert"
+						data-contact-error
+					>
+						{errorMessage ?? ""}
+					</p>
+					<p class="mx-auto max-w-lg text-center text-xs leading-relaxed text-foreground/60">
+						By submitting this form, you agree to our privacy policy. We will
+						only use your information to contact you regarding your enquiry
+						and never share it with third parties.
+					</p>
+				</div>
+			</form>
+		)
+	}
+</div>
+
+{
+	!isSuccess && turnstileRequired ? (
+		<script
+			src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+			async
+			defer
+		/>
+	) : null
+}
+
+{
+	!isSuccess ? (
+		<script>
+			import { actions } from "astro:actions"
+
+			type TurnstileApi = {
+				render: (
+					container: string | HTMLElement,
+					options: Record<string, unknown>,
+				) => string
+				reset: (widgetId?: string) => void
+				ready: (callback: () => void) => void
+			}
+
+			const root = document.querySelector("[data-contact-form-root]")
+			const form = root?.querySelector(
+				"[data-contact-form]",
+			) as HTMLFormElement | null
+			if (!root || !form) {
+				// Form already succeeded server-side.
+			} else {
+				const submitBtn = form.querySelector(
+					"[data-contact-submit]",
+				) as HTMLButtonElement | null
+				const errorEl = form.querySelector(
+					"[data-contact-error]",
+				) as HTMLElement | null
+				const turnstileRequired =
+					form.dataset.turnstileRequired === "true"
+				const container = form.querySelector(
+					"#contact-turnstile",
+				) as HTMLElement | null
+
+				let widgetId: string | undefined
+				let hasToken = !turnstileRequired
+
+				const setError = (message: string | null) => {
+					if (!errorEl) return
+					if (message) {
+						errorEl.textContent = message
+						errorEl.classList.remove("hidden")
+					} else {
+						errorEl.textContent = ""
+						errorEl.classList.add("hidden")
+					}
+				}
+
+				const setSubmitting = (loading: boolean) => {
+					if (!submitBtn) return
+					submitBtn.disabled =
+						loading || (turnstileRequired && !hasToken)
+					submitBtn.textContent = loading
+						? "Sending…"
+						: "Book a free consultation"
+					for (const field of form.querySelectorAll(
+						"input, select, textarea",
+					)) {
+						;(field as HTMLInputElement).disabled = loading
+					}
+				}
+
+				const syncSubmitEnabled = () => {
+					if (!submitBtn) return
+					submitBtn.disabled = turnstileRequired && !hasToken
+				}
+
+				const resetTurnstile = () => {
+					hasToken = !turnstileRequired
+					syncSubmitEnabled()
+					const turnstile = (
+						window as Window & { turnstile?: TurnstileApi }
+					).turnstile
+					if (widgetId !== undefined && turnstile) {
+						turnstile.reset(widgetId)
+					}
+				}
+
+				const renderTurnstile = () => {
+					if (!turnstileRequired || !container) return
+					const turnstile = (
+						window as Window & { turnstile?: TurnstileApi }
+					).turnstile
+					if (!turnstile) return
+					const sitekey = container.dataset.sitekey
+					if (!sitekey) return
+
+					widgetId = turnstile.render(container, {
+						sitekey,
+						action: container.dataset.action ?? "contact",
+						theme: "auto",
+						size: "flexible",
+						appearance: "always",
+						"refresh-expired": "auto",
+						retry: "auto",
+						"response-field": true,
+						"response-field-name":
+							container.dataset.responseFieldName ??
+							"cf-turnstile-response",
+						callback: () => {
+							hasToken = true
+							syncSubmitEnabled()
+							setError(null)
+						},
+						"expired-callback": () => {
+							hasToken = false
+							syncSubmitEnabled()
+						},
+						"error-callback": () => {
+							hasToken = false
+							syncSubmitEnabled()
+							setError(
+								"Security check failed. Please try again.",
+							)
+						},
+					})
+				}
+
+				const turnstileWindow = window as Window & {
+					turnstile?: TurnstileApi
+				}
+				if (turnstileRequired) {
+					if (turnstileWindow.turnstile) {
+						turnstileWindow.turnstile.ready(renderTurnstile)
+					} else {
+						const existing = document.querySelector(
+							'script[src*="challenges.cloudflare.com/turnstile"]',
+						)
+						existing?.addEventListener(
+							"load",
+							() => turnstileWindow.turnstile?.ready(renderTurnstile),
+							{ once: true },
+						)
+					}
+				}
+
+				form.addEventListener("submit", async (event) => {
+					event.preventDefault()
+					setError(null)
+
+					if (turnstileRequired && !hasToken) {
+						setError("Please complete the security check.")
+						return
+					}
+
+					// Capture before disabling fields — disabled inputs are omitted.
+					const formData = new FormData(form)
+					setSubmitting(true)
+					try {
+						const { error } = await actions.submitContact(formData)
+						if (error) {
+							setError(
+								error.message ??
+									"Could not send your enquiry. Please try again.",
+							)
+							resetTurnstile()
+							return
+						}
+
+						const thanks = document.createElement("p")
+						thanks.className =
+							"text-center text-base text-foreground/80"
+						thanks.textContent =
+							"Thank you — we've received your enquiry and will be in touch soon."
+						form.replaceWith(thanks)
+					} catch {
+						setError(
+							"Could not send your enquiry. Please try again.",
+						)
+						resetTurnstile()
+					} finally {
+						if (form.isConnected) {
+							setSubmitting(false)
+							syncSubmitEnabled()
+						}
+					}
+				})
+			}
+		</script>
+	) : null
+}
